@@ -1,0 +1,9 @@
+const CACHE_NAME='movego-static-v1';
+const STATIC_ASSETS=['./manifest.json','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(STATIC_ASSETS)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('movego-')&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',event=>{const request=event.request;if(request.method!=='GET')return;const url=new URL(request.url);if(url.origin!==self.location.origin)return;
+  if(request.mode==='navigate'){event.respondWith(fetch(request).catch(()=>new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#b8f35d"><title>MoveGo offline</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f8f4;color:#1d2a16;font:16px system-ui"><main style="max-width:340px;padding:32px;text-align:center"><h1>MoveGo</h1><p>Você está sem conexão. Conecte-se à internet para carregar o mapa e suas ferramentas.</p></main></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}})));return}
+  const isStaticAsset=/\/(manifest\.json|icon-(192|512)\.png)$/.test(url.pathname);if(isStaticAsset){event.respondWith(fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(request,copy))}return response}).catch(()=>caches.match(request).then(cached=>cached||Response.error())))}
+  // App HTML, CSS and JS remain network-first and are deliberately not stored in Cache Storage.
+});
